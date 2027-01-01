@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://pbs.twimg.com">
+<title>Transfer Radarı</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<svg class="simgeler" aria-hidden="true">
+  <symbol id="s-marka" viewBox="0 0 24 24">
+    <circle cx="11" cy="13" r="7.6"/><path d="M11 5.4v15.2"/><circle cx="11" cy="13" r="1.3" fill="currentColor" stroke="none"/>
+    <rect class="kart" x="15.6" y="1.6" width="5.6" height="7.8" rx="1" transform="rotate(12 18.4 5.5)"/>
+  </symbol>
+  <symbol id="s-saha" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="s-gazete" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.5h6M7.5 16h4"/></symbol>
+  <symbol id="s-yenile" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5V8h-4.5"/></symbol>
+  <symbol id="s-ayar" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="s-kapat" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="s-ara" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="s-oynat" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.5v13l11-6.5z"/></symbol>
+</svg>
+
+<aside class="saha">
+  <header class="marka">
+    <svg><use href="#s-marka"/></svg>
+    <h1>Transfer Radarı</h1>
+  </header>
+  <nav id="muhabirler" class="muhabirler" aria-label="Muhabire göre süz"></nav>
+  <footer class="kaynak-durumu">
+    <div id="durum-x" class="durum"></div>
+    <div id="durum-site" class="durum"></div>
+    <div class="saha-dugmeler">
+      <button type="button" id="yenile" class="saha-dugme"><svg><use href="#s-yenile"/></svg>Şimdi yenile</button>
+      <button type="button" id="ayar-ac" class="saha-dugme"><svg><use href="#s-ayar"/></svg>Ayarlar</button>
+    </div>
+  </footer>
+</aside>
+
+<main>
+  <div class="suzgecler">
+    <div class="bolmeli" role="group" aria-label="Kaynak">
+      <button type="button" data-kaynak="x">Tweetler</button>
+      <button type="button" data-kaynak="haber">Haber siteleri</button>
+    </div>
+    <label class="ara"><svg><use href="#s-ara"/></svg><input type="search" id="ara" placeholder="Oyuncu ya da kulüp ara" aria-label="Haberlerde ara" autocomplete="off" spellcheck="false"></label>
+    <div id="kulupler" class="kulupler" role="group" aria-label="Kulüp"></div>
+    <label class="anahtar"><input type="checkbox" id="yalniz-transfer" checked><span>Yalnız transfer</span></label>
+  </div>
+
+  <div id="kaydir" class="kaydir">
+    <button type="button" id="yeni-var" class="yeni-var" hidden></button>
+    <div class="sutun">
+      <section id="x-cagri" class="cagri" hidden>
+        <h2>X artık giriş istiyor</h2>
+        <p>Tweetler şimdiye kadar girişsiz okunuyordu, X bunu kapatmış görünüyor. Yenilerini almak için X'e bir kez giriş yap: X'in kendi giriş sayfası açılır, şifreni oraya sen yazarsın. Uygulama şifreni okumaz ve kaydetmez.</p>
+        <button type="button" class="ana-dugme" data-x-giris>X'e giriş yap</button>
+      </section>
+      <section id="kurulum" class="kurulum" hidden>
+        <p>Bir dahaki sefere kolay açmak için:</p>
+        <button type="button" class="dugme" id="kurulum-kisayol">Masaüstüne kısayol koy</button>
+        <button type="button" class="dugme" id="kurulum-baslat">Bilgisayar açılınca başlat</button>
+        <button type="button" class="simge-dugme" id="kurulum-kapat" aria-label="Öneriyi kapat"><svg><use href="#s-kapat"/></svg></button>
+      </section>
+      <div id="akis"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="ayarlar" aria-labelledby="ayarlar-baslik">
+  <header>
+    <h2 id="ayarlar-baslik">Ayarlar</h2>
+    <button type="button" class="simge-dugme" id="ayar-kapat" aria-label="Ayarları kapat"><svg><use href="#s-kapat"/></svg></button>
+  </header>
+  <div class="ayar-govde">
+    <section>
+      <h3>Bildirimler</h3>
+      <label class="ayar"><span>Yeni haber düşünce bildir</span><input type="checkbox" class="salter" data-ayar="bildirim"></label>
+      <label class="ayar"><span>Yalnız transfer haberlerini bildir</span><input type="checkbox" class="salter" data-ayar="yalnizTransferBildir"></label>
+      <label class="ayar"><span>Bildirimde ses çal</span><input type="checkbox" class="salter" data-ayar="bildirimSesi"></label>
+      <div class="ayar"><span>Nasıl göründüğüne bak</span><button type="button" class="dugme" id="bildirim-dene">Deneme bildirimi gönder</button></div>
+    </section>
+    <section>
+      <h3>Kaynaklar</h3>
+      <div class="ayar"><span id="ayar-x-durum"></span><button type="button" class="dugme" id="ayar-x-dugme"></button></div>
+      <label class="ayar"><span>Yeni tweetlere bakma sıklığı</span>
+        <select id="x-araligi">
+          <option value="1">1 dakika</option><option value="2">2 dakika</option><option value="3">3 dakika</option><option value="5">5 dakika</option><option value="10">10 dakika</option><option value="15">15 dakika</option>
+        </select></label>
+      <label class="ayar"><span>Haber sitelerini de tara</span><input type="checkbox" class="salter" data-ayar="haberSiteleri"></label>
+    </section>
+    <section>
+      <h3>Muhabirler</h3>
+      <ul id="ayar-muhabirler" class="ayar-muhabirler"></ul>
+      <form id="muhabir-ekle" class="ekle">
+        <label>Adı soyadı<input name="ad" autocomplete="off" required minlength="3"></label>
+        <label>X kullanıcı adı<input name="kullanici" autocomplete="off" placeholder="@" required></label>
+        <button class="dugme">Ekle</button>
+      </form>
+    </section>
+    <section>
+      <h3>Bu bilgisayar</h3>
+      <label class="ayar"><span>Windows açılınca kendiliğinden başlasın</span><input type="checkbox" class="salter" data-ayar="baslangictaAc"></label>
+      <div class="ayar"><span>Masaüstünden açmak için</span><button type="button" class="dugme" id="kisayol">Masaüstüne kısayol koy</button></div>
+    </section>
+  </div>
+</dialog>
+
+<div id="bilgi" class="bilgi" role="status"></div>
+<script src="uygulama.js"></script>
+</body>
+</html>
