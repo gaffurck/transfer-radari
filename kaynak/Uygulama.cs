@@ -309,6 +309,7 @@ namespace TransferRadari
                     yeniler.Add(h);
                 }
             }
+            if (yeniler.Count + duzeltilenler.Count > 0) duzeltilenler = duzeltilenler.Union(depo.KulupleriTamamla()).Except(yeniler).ToList();
             if (duzeltilenler.Count > 0) pencere.Gonder(new { tip = "duzeltilen", haberler = duzeltilenler });
             if (yeniler.Count > 0) pencere.Gonder(new { tip = "yeni", haberler = yeniler });
             return yeniler;

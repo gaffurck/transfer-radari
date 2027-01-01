@@ -4,7 +4,14 @@ const kopru = window.chrome && window.chrome.webview;
 const gonder = (tip, ek) => { if (kopru) kopru.postMessage({ tip, ...ek }); };
 const $ = (secici) => document.querySelector(secici);
 
-const KULUPLER = { bjk: 'Beşiktaş', fb: 'Fenerbahçe', gs: 'Galatasaray', ts: 'Trabzonspor' };
+// Anahtarlar Yazi.cs'teki Siniflandirici.Kulupler ile aynı. Kulüp adları özel isim, çevrilmez.
+const KULUPLER = {
+  bjk: 'Beşiktaş', fb: 'Fenerbahçe', gs: 'Galatasaray', ts: 'Trabzonspor',
+  alanyaspor: 'Alanyaspor', basaksehir: 'Başakşehir', corum: 'Çorum FK', amed: 'Diyarbakır Temsilcisi',
+  erzurumspor: 'Erzurumspor', eyupspor: 'Eyüpspor', gaziantep: 'Gaziantep FK', genclerbirligi: 'Gençlerbirliği',
+  goztepe: 'Göztepe', kasimpasa: 'Kasımpaşa', kocaelispor: 'Kocaelispor', konyaspor: 'Konyaspor',
+  rizespor: 'Rizespor', samsunspor: 'Samsunspor',
+};
 const SAYFA = 80;
 
 const d = {
@@ -444,6 +451,7 @@ function al(m) {
 document.querySelectorAll('[data-kaynak]').forEach((b) => b.addEventListener('click', () => { d.suz.kaynak = b.dataset.kaynak; suzgecDegisti(); }));
 $('#yalniz-transfer').addEventListener('change', (e) => { d.suz.transfer = e.target.checked; suzgecDegisti(); });
 $('#ara').addEventListener('input', (e) => { d.suz.ara = e.target.value.trim(); d.adet = SAYFA; bekleyenleriAl(); akisCiz(); });
+$('#kulupler').addEventListener('wheel', (e) => { if (e.deltaY) { e.preventDefault(); e.currentTarget.scrollLeft += e.deltaY; } }, { passive: false });      // fare tekerleği şeridi yana kaydırsın
 $('#yeni-var').addEventListener('click', () => { bekleyenleriAl(); akisCiz(); $('#kaydir').scrollTo({ top: 0, behavior: 'smooth' }); });
 $('#yenile').addEventListener('click', () => gonder('yenile'));
 document.querySelectorAll('[data-x-giris]').forEach((b) => b.addEventListener('click', () => gonder('xGiris')));

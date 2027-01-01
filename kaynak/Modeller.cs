@@ -46,7 +46,7 @@ namespace TransferRadari
         public List<Gorsel> gorseller = new List<Gorsel>();
         public bool transfer;
         public bool ozel;
-        public List<string> kulupler = new List<string>();     // bjk, fb, gs, ts
+        public List<string> kulupler = new List<string>();     // bjk, fb, gs, ts, samsunspor... (bkz. Siniflandirici.Kulupler)
     }
 
     public class Muhabir
@@ -95,7 +95,19 @@ namespace TransferRadari
                 Yeni("Onur Taşcıoğlu", "OnurTascioglu", true, "Onur Taşçıoğlu"),
                 Yeni("Doğan Gündoğdu", "dogangundogdutv", false),
                 Yeni("Mustafa Karataş", "MustafaKratas", true),
-                Yeni("Murat Özen", "Muratozen1903", true)
+                Yeni("Murat Özen", "Muratozen1903", true),
+                Yeni("Sercan Dikme", "sercan_dikme", false),
+                // Anadolu kulüplerini de yazanlar
+                Yeni("Salim Manav", "Salimmanav", false),
+                Yeni("Reşat Can Özbudak", "resatcan_ozbdak", false),
+                Yeni("Fikret Gül", "FikreetGul", true),
+                // Tek kulübü yakından izleyenler
+                Yeni("Gürkan Sarıkaya", "gurkansarikaya0", true),       // Samsunspor
+                Yeni("Halil Yılmazer", "halilylmzrr", true),            // Konyaspor
+                Yeni("Umut Karagöz", "UmutKaragoz_", true),             // Kocaelispor
+                Yeni("Mustafa Özzorlar", "MustafaOzzorlar", true),      // Gaziantep FK
+                Yeni("Engin Kocabıyık", "Journalist06", true),          // Gençlerbirliği
+                Yeni("Murat Kaya", "muratkamed", true)                  // Diyarbakır Temsilcisi
             };
         }
 

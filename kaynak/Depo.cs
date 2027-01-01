@@ -91,9 +91,12 @@ namespace TransferRadari
 
             foreach (Haber h in Yukle<List<Haber>>(haberDosyasi) ?? new List<Haber>())
             {
-                if (h != null && !string.IsNullOrEmpty(h.kimlik)) haberler[h.kimlik] = h;
+                if (h == null || string.IsNullOrEmpty(h.kimlik)) continue;
+                Siniflandirici.Isaretle(h);      // kayıtlı haberler de güncel kurallarla etiketlensin
+                haberler[h.kimlik] = h;
             }
             Temizle();
+            KulupleriTamamla();
         }
 
         public static long EnEski { get { return Zaman.Simdi - GunSiniri * Zaman.Gun; } }
@@ -137,9 +140,33 @@ namespace TransferRadari
             return h;
         }
 
+        // Kulübü yazmayan haberleri, aynı kişiyi kulübüyle anan haberlere bakarak etiketler. Etiketi değişenleri döner.
+        public List<Haber> KulupleriTamamla()
+        {
+            var tahmin = new KulupTahmini(MuhabirAdlari());
+            var yazan = new Dictionary<Haber, List<string>>();
+            foreach (Haber h in haberler.Values)
+            {
+                List<string> k = Siniflandirici.KulupBul(h);
+                yazan[h] = k;
+                if (k.Count > 0) tahmin.Ogren(h, k);
+            }
+            var degisen = new List<Haber>();
+            foreach (KeyValuePair<Haber, List<string>> y in yazan)
+            {
+                List<string> k = y.Value.Count > 0 ? y.Value : tahmin.Bul(y.Key);
+                if (k.SequenceEqual(y.Key.kulupler)) continue;
+                y.Key.kulupler = k;
+                degisen.Add(y.Key);
+                haberKirli = true;
+            }
+            return degisen;
+        }
+
         string GrupBul(Haber h)
         {
-            List<string> benim = AnahtarlariAl(h);
+            HashSet<string> muhabirAdlari = MuhabirAdlari();
+            List<string> benim = AnahtarlariAl(h).Where(s => !muhabirAdlari.Contains(s)).ToList();
             if (benim.Count == 0) return h.kimlik;
 
             Haber en = null;
@@ -150,6 +177,12 @@ namespace TransferRadari
                 if (en == null || Math.Abs(e.zaman - h.zaman) < Math.Abs(en.zaman - h.zaman)) en = e;
             }
             return en == null ? h.kimlik : en.grup;
+        }
+
+        // Muhabirin adı da hikâyeyi anlatmaz; sayılırsa onu anan bütün haberler tek grupta toplanır.
+        HashSet<string> MuhabirAdlari()
+        {
+            return new HashSet<string>(Ayarlar.muhabirler.SelectMany(m => m.yazimlar).SelectMany(y => Hikaye.Anahtarlar(y)));
         }
 
         List<string> AnahtarlariAl(Haber h)
