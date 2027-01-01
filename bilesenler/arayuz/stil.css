@@ -154,6 +154,7 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
+  min-width: 0;
   padding: 14px 28px 12px;
   border-bottom: 1px solid var(--cizgi);
 }
@@ -165,8 +166,8 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .ara input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--yazi); font-size: 14.5px; }
 .ara input::placeholder { color: var(--soluk); opacity: 1; }
 .ara:focus-within { border-color: var(--bag); box-shadow: 0 0 0 1px var(--bag); }
-.kulupler { display: flex; flex-wrap: wrap; gap: 6px; }
-.kulup { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 3px 11px 3px 9px; border: 1px solid var(--cizgi); border-radius: 8px; background: transparent; font-size: 13.5px; }
+.kulupler { flex: 1 1 50%; display: flex; gap: 6px; min-width: 0; overflow: auto hidden; scrollbar-width: thin; }
+.kulup { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 3px 11px 3px 9px; border: 1px solid var(--cizgi); border-radius: 8px; background: transparent; font-size: 13.5px; }
 .kulup:hover { background: var(--yuzey); }
 .kulup[aria-pressed="true"] { border-color: var(--yazi); background: var(--yuzey); font-weight: 600; }
 .forma { width: 11px; height: 11px; border-radius: 2.5px; border: 1px solid rgb(128 138 132 / .55); flex: none; }
@@ -174,6 +175,20 @@ main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .forma-fb { background: linear-gradient(90deg, #0b2a6b 50%, #ffdf1b 50%); }
 .forma-gs { background: linear-gradient(90deg, #a5091f 50%, #fdb813 50%); }
 .forma-ts { background: linear-gradient(90deg, #7a1532 50%, #4aa3dc 50%); }
+.forma-alanyaspor { background: linear-gradient(90deg, #f28c1e 50%, #0a8a3c 50%); }
+.forma-amed { background: linear-gradient(90deg, #008000 50%, #d3122a 50%); }
+.forma-basaksehir { background: linear-gradient(90deg, #f26a21 50%, #14284b 50%); }
+.forma-corum { background: linear-gradient(90deg, #c8102e 50%, #111 50%); }
+.forma-erzurumspor { background: linear-gradient(90deg, #1464c8 50%, #fff 50%); }
+.forma-eyupspor { background: linear-gradient(90deg, #6b2c8f 50%, #ffd200 50%); }
+.forma-gaziantep { background: linear-gradient(90deg, #c8102e 50%, #111 50%); }
+.forma-genclerbirligi { background: linear-gradient(90deg, #c8102e 50%, #111 50%); }
+.forma-goztepe { background: linear-gradient(90deg, #ffd200 50%, #c8102e 50%); }
+.forma-kasimpasa { background: linear-gradient(90deg, #14284b 50%, #fff 50%); }
+.forma-kocaelispor { background: linear-gradient(90deg, #008a3e 50%, #111 50%); }
+.forma-konyaspor { background: linear-gradient(90deg, #008250 50%, #fff 50%); }
+.forma-rizespor { background: linear-gradient(90deg, #0a9a4a 50%, #1d54ac 50%); }
+.forma-samsunspor { background: linear-gradient(90deg, #c70a0c 50%, #fff 50%); }
 .anahtar { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 14px; white-space: nowrap; cursor: pointer; }
 
 .salter, .anahtar input {
@@ -329,6 +344,7 @@ label.ayar { cursor: pointer; }
   .kayit .gecen { margin: 0; }
   .kayit.yeni .saat::before { margin-left: 0; }
   .ekle { grid-template-columns: 1fr; }
+  .kulupler { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

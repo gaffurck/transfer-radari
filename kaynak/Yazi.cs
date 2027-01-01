@@ -63,13 +63,14 @@ namespace TransferRadari
             @"istiyor|istedi|istemiyor|saglik kontrol|yolcu|geliyor|gelecek|gidiyor|menajer|temsilci|kap'a|kap'tan|kap bildirim|fesih|feshet|" +
             @"feshed|serbest kal|takas|scout|hamle|operasyon|pazarlik|satis|satin al|satacak|satiyor|veda|renklerine|devreye|devrede|ikna|" +
             @"harcama limit|yeni takim|havaliman|ucag|resmen|takviye|alternatif|radarin|rotasi|kanca|bitirdi|bitti|bitiriyor|aday|" +
-            @"kontrat|mutabakat|prensip|here we go|hos geldin|hosgeldin|hayirli olsun)" +
+            @"kontrat|mutabakat|prensip|geri don|hareketli|here we go|hos geldin|hosgeldin|hayirli olsun)" +
             @"|milyon (?:euro|avro|dolar|€)|\d\s?m€|m €|€|\bmn\b" +
             @"|'(?:[dt][ae]|y?[ae])[^a-z0-9\n]*(?:\n|$)",      // "Balogun Fenerbahçe'de!", "Rota İstanbul'a ✈️"
             RegexOptions.Compiled);
 
         static readonly Regex FutbolSozu = new Regex(
-            @"(?<![a-z0-9])(?:besiktas|galatasaray|fenerbahce|trabzonspor|samsunspor|goztepe|super lig|futbol|derbi|teknik direktor|golcu|" +
+            @"(?<![a-z0-9])(?:besiktas|galatasaray|fenerbahce|trabzonspor|samsunspor|goztepe|[a-z]{3,}spor(?!t)|basaksehir|kasimpasa|genclerbirligi|gaziantep fk|corum fk|" +
+            @"super lig|futbol|derbi|teknik direktor|golcu|" +
             @"forvet|stoper|kaleci|orta saha|kanat|sampiyonlar ligi|avrupa ligi|bonservis|transfer|milli takim|siyah.beyaz|sari.kirmizi|" +
             @"sari.lacivert|bordo.mavi|kulup|kulub|mac(?:i|in|ta|lik)?(?![a-z])|gol(?![a-z]))",
             RegexOptions.Compiled);
@@ -86,8 +87,22 @@ namespace TransferRadari
         {
             Kulup("bjk", @"besiktas|(?<![a-z0-9])bjk(?![a-z0-9])|siyah.beyaz|kara kartal"),
             Kulup("fb", @"fenerbahce|(?<![a-z0-9])fb(?![a-z0-9])|sari.lacivert|kanarya"),
-            Kulup("gs", @"galatasaray|(?<![a-z0-9])gs(?![a-z0-9])|sari.kirmizi|cimbom"),
-            Kulup("ts", @"trabzonspor|(?<![a-z0-9])ts(?![a-z0-9])|bordo.mavi")
+            Kulup("gs", @"galatasaray|(?<![a-z0-9])gs(?![a-z0-9])|(?<!goztepe[\s\S]*)sari.kirmizi(?![\s\S]*goztepe)|cimbom"),      // Göztepe de sarı-kırmızılı
+            Kulup("ts", @"trabzonspor|(?<![a-z0-9])ts(?![a-z0-9])|bordo.mavi"),
+            Kulup("alanyaspor", @"alanyaspor"),
+            Kulup("amed", @"(?<![a-z0-9])amed(?:spor|sk|(?![a-z0-9]))|diyarbakir temsilcisi"),
+            Kulup("basaksehir", @"basaksehir"),
+            Kulup("corum", @"(?<![a-z0-9])corum(?:spor|(?![a-z0-9]))"),
+            Kulup("erzurumspor", @"erzurumspor"),
+            Kulup("eyupspor", @"eyupspor"),
+            Kulup("gaziantep", @"gaziantep(?!spor)"),
+            Kulup("genclerbirligi", @"genclerbirli|(?<![a-z0-9])alkara"),
+            Kulup("goztepe", @"goztepe"),
+            Kulup("kasimpasa", @"kasimpasa"),
+            Kulup("kocaelispor", @"kocaelispor"),
+            Kulup("konyaspor", @"konyaspor"),
+            Kulup("rizespor", @"rizespor"),
+            Kulup("samsunspor", @"samsunspor|kirmizi simsek")
         };
 
         static KeyValuePair<string, Regex> Kulup(string anahtar, string kalip)
@@ -103,7 +118,19 @@ namespace TransferRadari
 
             h.ozel = OzelIsareti.IsMatch(h.metin ?? "");
             h.transfer = h.ozel || TransferSozu.IsMatch(sade);
-            h.kulupler = Kulupler.Where(k => k.Value.IsMatch(sade)).Select(k => k.Key).ToList();
+            h.kulupler = KulupBul(h);
+        }
+
+        // Alıntılanan ya da paylaşılan hesap kulübün kendisi olabilir (@Kocaelispor, @amedskofficial).
+        public static List<string> KulupBul(Haber h)
+        {
+            string sade = Yazi.Sade(h.metin + "\n" + h.rtKullanici + (h.alinti == null ? "" : "\n" + h.alinti.metin + "\n" + h.alinti.kullanici));
+            return Kulupler.Where(k => k.Value.IsMatch(sade)).Select(k => k.Key).ToList();
+        }
+
+        public static List<string> Sirala(ICollection<string> kulupler)
+        {
+            return Kulupler.Select(k => k.Key).Where(kulupler.Contains).ToList();
         }
 
         // Aynı adı taşıyan başka kişilerin (ör. ilahiyatçı Mustafa Karataş) haberlerini ayıklar.
@@ -142,9 +169,17 @@ namespace TransferRadari
             "elestiri elestirisi elestirdi inanilmaz hatasi yapildi yapti yapiyor konuda konu kesin sizce olur yorumlarda bulusalim " +
             "aranan acikca birden bile hala artik cephe cepheli uclu iki ay aylik iddiali derbi puan lider macta gol asist takasi " +
             "istanbul turkiye turkiyede turk italya almanya ingiltere fransa ispanya hollanda belcika portekiz bundesliga premier serie " +
+            "devreye devrede ekibi ekibine ekibinden temsilcisi karadeniz anadolu samsun konya rize kocaeli erzurum alanya trabzon izmir ankara " +
+            "antalya adana bursa kayseri sivas batman katar arabistan suudi pazartesi carsamba persembe cumartesi kupa kupasi yari final finali " +
             "yonetim yonetimi yonetimin yonetici ozbek dursun serdal adali sadettin saran").Split(' '));
 
         static readonly Regex Sozcuk = new Regex(@"[a-z0-9]+(?:'[a-z]+)?", RegexOptions.Compiled);
+
+        // Kulüp adı hikâyeyi anlatmaz: "Konyaspor" geçen iki haber ayrı oyuncularla ilgili olabilir.
+        static readonly Regex KulupSozu = new Regex(
+            @"[a-z]spor|^(?:goztepe|basaksehir|kasimpasa|genclerbirligi|gaziantep|corum|amed(?!eo)|diyarbakir)", RegexOptions.Compiled);
+
+        public static bool OzelAd(string sozcuk) { return !Siradan.Contains(sozcuk) && !KulupSozu.IsMatch(sozcuk); }
 
         public static List<string> Anahtarlar(string baslik)
         {
@@ -155,7 +190,7 @@ namespace TransferRadari
                 int kesme = s.IndexOf('\'');
                 if (kesme > 0) s = s.Substring(0, kesme);
                 if (s.Length < 4 || Siradan.Contains(s) || s.All(char.IsDigit)) continue;
-                if (s.StartsWith("transfer")) continue;
+                if (s.StartsWith("transfer") || KulupSozu.IsMatch(s)) continue;
                 if (!sonuc.Contains(s)) sonuc.Add(s);
             }
             return sonuc;
@@ -166,6 +201,83 @@ namespace TransferRadari
             return a.Any(x => b.Any(y => x == y
                 || (x.Length >= 5 && y.StartsWith(x, StringComparison.Ordinal) && y.Length - x.Length <= 3)
                 || (y.Length >= 5 && x.StartsWith(y, StringComparison.Ordinal) && x.Length - y.Length <= 3)));
+        }
+    }
+
+    // Kulübü yazmayan haber için ("Hadj Moussa gündemi sıcak"): aynı kişiyi kulübüyle anan öteki haberlere bakar.
+    class KulupTahmini
+    {
+        static readonly Regex AdSoyad = new Regex(@"(?<!\p{L})\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}+)+(?!\p{L})", RegexOptions.Compiled);
+        static readonly Regex Sozcuk = new Regex(@"(?<![\p{L}'’])\p{L}{2,}", RegexOptions.Compiled);
+
+        static readonly Regex TekAd = new Regex(@"(?<=[\p{L}\d'’,] )\p{Lu}\p{Ll}{4,}(?!\p{L})", RegexOptions.Compiled);
+
+        readonly Dictionary<string, List<List<string>>> kisiler = new Dictionary<string, List<List<string>>>();     // "hadj moussa" -> onu anan haberlerin kulüpleri
+        readonly Dictionary<string, HashSet<string>> soyadlar = new Dictionary<string, HashSet<string>>();          // "moussa" -> "hadj moussa"
+        readonly HashSet<string> muhabirAdlari;
+
+        public KulupTahmini(HashSet<string> muhabirAdlari) { this.muhabirAdlari = muhabirAdlari; }
+
+        static string Metin(Haber h) { return h.metin + (h.alinti == null ? "" : "\n" + h.alinti.metin); }
+
+        public void Ogren(Haber h, List<string> kulupler)
+        {
+            string metin = Metin(h);
+            List<string> sozcukler = Sozcuk.Matches(metin).Cast<Match>().Select(m => m.Value).ToList();
+            // Her Sözcüğü Büyük Yazılan başlıkta hangisinin özel ad olduğu anlaşılmaz.
+            if (sozcukler.Count(s => char.IsUpper(s[0])) > sozcukler.Count * 0.6) return;
+
+            var adlar = new HashSet<string>();
+            foreach (Match m in AdSoyad.Matches(metin))
+            {
+                string[] p = Yazi.Sade(m.Value).Split(' ', '-');
+                for (int i = 1; i < p.Length; i++)
+                {
+                    if (!Hikaye.OzelAd(p[i - 1]) || !Hikaye.OzelAd(p[i]) || (muhabirAdlari.Contains(p[i - 1]) && muhabirAdlari.Contains(p[i]))) continue;
+                    adlar.Add(p[i - 1] + " " + p[i]);
+                }
+            }
+            // Çoğu haber yalnız soyadını yazar. Cümle başındaki sözcük zaten büyük harfle başladığı için sayılmaz.
+            foreach (Match m in TekAd.Matches(metin))
+            {
+                string s = Yazi.Sade(m.Value);
+                if (Hikaye.OzelAd(s) && !muhabirAdlari.Contains(s)) adlar.Add(s);
+            }
+            foreach (string ad in adlar)
+            {
+                if (!kisiler.ContainsKey(ad)) kisiler[ad] = new List<List<string>>();
+                kisiler[ad].Add(kulupler);
+                if (!ad.Contains(' ')) continue;
+                string soyad = ad.Split(' ')[1];
+                if (!soyadlar.ContainsKey(soyad)) soyadlar[soyad] = new HashSet<string>();
+                soyadlar[soyad].Add(ad);
+            }
+        }
+
+        public List<string> Bul(Haber h)
+        {
+            string[] p = Sozcuk.Matches(Metin(h)).Cast<Match>().Where(m => char.IsUpper(m.Value[0])).Select(m => Yazi.Sade(m.Value)).ToArray();
+            var sonuc = new HashSet<string>();
+            for (int i = 0; i < p.Length; i++)
+            {
+                HashSet<string> adaylar;
+                if (i > 0) KulupleriEkle(p[i - 1] + " " + p[i], sonuc);
+                // Yalnız soyadı yazılmışsa, o soyadı taşıyan tek kişi olmalı.
+                if (p[i].Length < 5 || muhabirAdlari.Contains(p[i])) continue;
+                if (!soyadlar.TryGetValue(p[i], out adaylar) || adaylar.Count == 1) KulupleriEkle(p[i], sonuc);
+            }
+            return Siniflandirici.Sirala(sonuc);
+        }
+
+        // Kulüp, kişiyi anan haberlerin en az ikisinde ve en az yarısında geçmeli.
+        void KulupleriEkle(string ad, HashSet<string> sonuc)
+        {
+            List<List<string>> haberler;
+            if (!kisiler.TryGetValue(ad, out haberler)) return;
+            foreach (var k in haberler.SelectMany(l => l).GroupBy(k => k))
+            {
+                if (k.Count() >= 2 && k.Count() * 2 >= haberler.Count) sonuc.Add(k.Key);
+            }
         }
     }
 }
