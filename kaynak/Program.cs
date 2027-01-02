@@ -12,7 +12,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Transfer Radarı")]
 [assembly: AssemblyProduct("Transfer Radarı")]
 [assembly: AssemblyDescription("Seçili muhabirlerin transfer haberlerini masaüstüne getirir")]
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace TransferRadari
