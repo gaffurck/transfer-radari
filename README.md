@@ -5,6 +5,7 @@ Seçtiğin spor muhabirlerinin X'te (eski adıyla Twitter) paylaştığı transf
 ## Yenilikler
 
 - **Anadolu kulüpleri eklendi.** Dört büyüklerin yanına 14 kulüp geldi: Alanyaspor, Başakşehir, Çorum FK, Diyarbakır Temsilcisi, Erzurumspor, Eyüpspor, Gaziantep FK, Gençlerbirliği, Göztepe, Kasımpaşa, Kocaelispor, Konyaspor, Rizespor ve Samsunspor. Haberlerin üstündeki kulüp düğmelerini yana kaydırınca görünürler. Bu kulüpleri yazan muhabirler de hazır listede.
+- **Kulüp eşleşmesi eklendi.** Kulübü yazmayan haber, aynı kişiyi kulübüyle anan öteki haberlere bakılarak etiketlenir. Örnek: "Hadj Moussa gündemi sıcak" haberi Beşiktaş etiketi alır.
 - **Açık/koyu mod eklendi.** Ayarlar'daki **Görünüm** bölümünden seçilir.
 
 ## Kurulum
