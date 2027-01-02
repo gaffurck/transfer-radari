@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace TransferRadari
 {
-    // Kulüp etiketleri ve haber gruplaması. Çalıştırmak için: kaynak\test.ps1
+    // Kulüp etiketleri, haber gruplaması ve X turlarının arası. Çalıştırmak için: kaynak\test.ps1
     static class Testler
     {
         static int kalan, sira;
@@ -64,6 +64,19 @@ namespace TransferRadari
             depo.KulupleriTamamla();
             depo.KulupleriTamamla();      // ikinci geçiş sonucu değiştirmemeli: tahmin, başka tahmine kanıt olmaz
             Esit("tahmin: " + ad, beklenen, string.Join(",", h.kulupler));
+        }
+
+        // Bir tur bittikten sonra kaç saniye beklenir? Her satır: istek adı, turda harcanan, kalan pay, dolmasına kalan saniye.
+        static void Pay(string ad, int beklenen, params object[][] istekler)
+        {
+            var pay = new XPayi();
+            pay.Harcandi("UserByScreenName", 149, 900000);      // önceki turdan kalan sayım yeni turu etkilememeli
+            pay.TurBasladi();
+            foreach (object[] i in istekler)
+            {
+                for (int n = (int)i[1] - 1; n >= 0; n--) pay.Harcandi((string)i[0], (int)i[2] + n, (int)i[3] * 1000L);
+            }
+            Esit("pay: " + ad, beklenen.ToString(), (pay.SonrakiTur(0) / 1000).ToString());
         }
 
         static int Main()
@@ -145,7 +158,14 @@ namespace TransferRadari
             List<Muhabir> hazir = Ayarlar.Baslangictakiler();
             Esit("hazır liste: kullanıcı adları geçerli", "", string.Join(",", hazir.Select(m => m.kullanici).Where(k => !System.Text.RegularExpressions.Regex.IsMatch(k, "^[A-Za-z0-9_]{1,15}$"))));
             Esit("hazır liste: tekrar yok", hazir.Count.ToString(), hazir.Select(m => m.Anahtar()).Distinct().Count().ToString());
-            Esit("hazır liste: 2 dakikada bir bakılabilir (en çok 20)", "True", (hazir.Count <= 20).ToString());
+            Esit("hazır liste: X'in payıyla 5 dakikada bir bakılabilir (en çok 25)", "True", (hazir.Count <= 25).ToString());
+
+            Pay("istek yoksa beklenmez", 0);
+            Pay("on muhabirin payı eşit dağılır", 120, new object[] { "UserByScreenName", 20, 130, 840 });
+            Pay("en çabuk bitecek pay belirler", 120, new object[] { "UserByScreenName", 20, 130, 840 }, new object[] { "UserOriginalsTimeline", 10, 240, 840 });
+            Pay("bir tura yetmeyen pay dolana kadar beklenir", 300, new object[] { "UserByScreenName", 20, 10, 300 });
+            Pay("biten pay dolana kadar beklenir", 300, new object[] { "UserByScreenName", 20, 0, 300 });
+            Pay("dolum anı geçmişse beklenmez", 0, new object[] { "UserByScreenName", 20, 0, -5 });
 
             Console.WriteLine(kalan == 0 ? "Hepsi geçti" : kalan + " test kaldı");
             return kalan == 0 ? 0 : 1;

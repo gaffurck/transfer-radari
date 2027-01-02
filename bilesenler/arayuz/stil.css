@@ -309,6 +309,7 @@ dialog h2 { margin: 0; font: 600 20px/1.2 var(--rakam); }
 .ayar-govde h3 { margin: 20px 0 4px; font: 600 16px/1.3 var(--rakam); }
 .ayar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 5px 0; border-bottom: 1px solid var(--cizgi); font-size: 14.5px; }
 label.ayar { cursor: pointer; }
+.ayar small { display: block; color: var(--soluk); font-size: 13px; line-height: 1.35; }
 .ayar select { min-height: 32px; padding: 3px 8px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); font-size: 14px; }
 .ayar-muhabirler { margin: 0; padding: 0; list-style: none; }
 .ayar-muhabirler li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--cizgi); font-size: 14.5px; }

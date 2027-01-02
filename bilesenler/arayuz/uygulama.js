@@ -20,8 +20,8 @@ const d = {
   muhabirler: [],
   ayar: {},
   x: {},
-  site: {},
-  esik: 0,                 // bundan sonra düşenler "yeni"
+  site: {},                // haber siteleri
+  esik: 0,                // bundan sonra düşenler "yeni"
   adet: SAYFA,
   bekleyen: new Set(),     // kullanıcı aşağıdayken düşen, henüz çizilmeyenler
   acikGruplar: new Set(),
@@ -315,6 +315,7 @@ function suzgecleriCiz() {
 
 function ayarlariCiz() {
   document.querySelectorAll('[data-ayar]').forEach((g) => { g.checked = !!d.ayar[g.dataset.ayar]; });
+  document.querySelectorAll('[data-tema]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === (d.ayar.tema || ''))));
   $('#x-araligi').value = String(d.ayar.xAraligi || 2);
   $('#kurulum').hidden = !d.hazir || d.ayar.kurulumGoruldu || (d.kisayolVar && d.ayar.baslangictaAc);
   $('#kurulum-kisayol').hidden = d.kisayolVar;
@@ -461,6 +462,7 @@ $('#ayar-kapat').addEventListener('click', () => $('#ayarlar').close());
 $('#ayarlar').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('#ayarlar').addEventListener('close', () => document.body.append($('#bilgi')));
 document.querySelectorAll('[data-ayar]').forEach((g) => g.addEventListener('change', () => gonder('ayar', { ad: g.dataset.ayar, deger: g.checked })));
+document.querySelectorAll('[data-tema]').forEach((b) => b.addEventListener('click', () => gonder('ayar', { ad: 'tema', deger: b.dataset.tema })));
 $('#x-araligi').addEventListener('change', (e) => gonder('ayar', { ad: 'xAraligi', deger: Number(e.target.value) }));
 $('#bildirim-dene').addEventListener('click', () => {
   bilgiVer('Bildirim gönderildi. Ekranda görmediysen bildirim merkezine bak: tam ekran bir program ya da "Rahatsız etme" açıkken Windows onu oraya koyar.');

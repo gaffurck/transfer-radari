@@ -49,6 +49,8 @@ namespace TransferRadari
             h.zaman = Zaman.Simdi;
             Bildir(new List<Haber> { h });
         }
+        internal void Dustu(Haber h) { Bildir(IceriAl(new List<Haber> { h }, false)); }
+        internal int SaatAraligi { set { saat.Interval = value; } }
         internal void CikisSec() { Cik(); }
         internal XGirisPenceresi GirisPenceresi { get { return girisPenceresi; } }
 #endif
@@ -61,7 +63,7 @@ namespace TransferRadari
             siteIlkTur = !depo.Haberler.Any(h => h.tur == "haber");
 
             var simge = new Icon(secenekler.Simge);
-            pencere = new AnaPencere(Path.Combine(secenekler.Bilesenler, "arayuz"), simge, Ayar.pencere);
+            pencere = new AnaPencere(Path.Combine(secenekler.Bilesenler, "arayuz"), simge, Ayar.pencere, Ayar.tema);
             pencere.MesajGeldi += ArayuzMesaji;
             pencere.Gizlendi += PencereGizlendi;
             pencere.Activated += (s, e) => pencere.Gonder(new { tip = "odak", etkin = true });
@@ -208,7 +210,7 @@ namespace TransferRadari
         void Tik()
         {
             if (Ayar.haberSiteleri && !siteler.Mesgul && Zaman.Simdi >= siteler.SonrakiTur) SiteTuru();
-            if (!x.Mesgul && Zaman.Simdi >= x.SonrakiTur) XTuru();
+            if (!secenekler.XKapali && !x.Mesgul && Zaman.Simdi >= x.SonrakiTur) XTuru();
             if (++tik % 20 == 0)
             {
                 depo.Temizle();
@@ -494,6 +496,10 @@ namespace TransferRadari
                 case "haberSiteleri":
                     Ayar.haberSiteleri = acik;
                     if (acik) siteler.HemenBak();
+                    break;
+                case "tema":
+                    Ayar.tema = deger as string ?? "";
+                    pencere.TemaAyarla(Ayar.tema);
                     break;
                 case "baslangictaAc":
                     if (Baslangic.Ayarla(acik, secenekler.Exe)) Ayar.baslangictaAc = acik;

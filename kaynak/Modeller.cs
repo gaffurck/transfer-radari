@@ -76,6 +76,7 @@ namespace TransferRadari
         public bool yalnizTransferBildir = true;
         public bool bildirimSesi = true;
         public bool haberSiteleri = true;
+        public string tema = "";        // "acik" ya da "koyu"; boşsa Windows'un ayarına uyar
         public bool baslangictaAc;
         public int xAraligi = 2;        // dakika
         public bool xGirisli;           // kullanıcı X'e girdi (yalnızca X girişsiz göstermezse gerekir)
@@ -131,7 +132,12 @@ namespace TransferRadari
         public const long Saat = 60L * Dakika;
         public const long Gun = 24L * Saat;
 
+#if DENEME
+        public static long Kayma;       // deneme, zamanı ileri sarabilsin
+        public static long Simdi { get { return Ms(DateTime.UtcNow) + Kayma; } }
+#else
         public static long Simdi { get { return Ms(DateTime.UtcNow); } }
+#endif
 
         public static long Ms(DateTime utc)
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -61,14 +62,14 @@ namespace TransferRadari
         public const string Profil = "x";
         const string BosSayfa = "about:blank";
         const int SayfaBekleme = 15000;
+        const int SinirKodu = 429;
 
-        // X, 15 dakikada 250 zaman tüneli isteğine izin veriyor (x-rate-limit-limit); payın epey altında kalınır.
-        const double OnBesDakikadaProfil = 150;
-
+        static readonly Regex Sorgu = new Regex(@"/graphql/[^/]+/(\w+)", RegexOptions.Compiled);
         static readonly Regex ZamanTuneli = new Regex(@"/graphql/[^/]+/\w*(?:Timeline|Tweets)", RegexOptions.Compiled);
         static readonly Regex GirisSayfasi = new Regex(@"^https://(?:x|twitter)\.com/(?:login|i/flow/|i/jf/onboarding|account/access)", RegexOptions.Compiled);
 
         readonly Func<Task<CoreWebView2Environment>> ortamAl;
+        readonly XPayi pay = new XPayi();
         MotorPenceresi pencere;
         XSonuc yakalanan = new XSonuc();
         TaskCompletionSource<bool> ilkYanit = new TaskCompletionSource<bool>();
@@ -91,7 +92,7 @@ namespace TransferRadari
             Okunamayan = new List<string>();
         }
 
-        // X'in koyduğu 15 dakikalık sınır sürerken "Şimdi yenile" de bekler.
+        // X'in payı dolana kadar "Şimdi yenile" de bekler.
         bool sinirda;
         public void HemenBak() { if (!sinirda) SonrakiTur = 0; }
 
@@ -112,11 +113,6 @@ namespace TransferRadari
             SonrakiTur = 0;
         }
 
-        public static int EnAzAralik(int muhabirSayisi)
-        {
-            return Math.Max(1, (int)Math.Ceiling(muhabirSayisi * 15 / OnBesDakikadaProfil));
-        }
-
         public static async Task<bool> OturumVarAsync(CoreWebView2 tarayici)
         {
             List<CoreWebView2Cookie> cerezler = await tarayici.CookieManager.GetCookiesAsync("https://x.com");
@@ -131,7 +127,7 @@ namespace TransferRadari
             var okunamayan = new List<string>();
             sinirda = false;
             sayfaAcildi = false;
-            aralikDakika = Math.Max(aralikDakika, EnAzAralik(muhabirler.Count));
+            pay.TurBasladi();
             try
             {
                 await HazirlaAsync();
@@ -189,17 +185,26 @@ namespace TransferRadari
         {
             Mesaj = null;
             Okunamayan = basarili > 0 && !sinirda ? okunamayan : new List<string>();
-            ustUsteHata = basarili > 0 ? 0 : ustUsteHata + 1;
-            if (basarili > 0) SonKontrol = Zaman.Simdi;
+            long simdi = Zaman.Simdi;
+            long payaGore = pay.SonrakiTur(simdi);
+            if (basarili > 0)
+            {
+                ustUsteHata = 0;
+                SonKontrol = simdi;
+            }
+            else if (!sinirda) ustUsteHata++;
 
-            int bekle;
             if (sinirda)
             {
+                birTurDaha = false;
+                SonrakiTur = payaGore > simdi ? payaGore : simdi + 15 * Zaman.Dakika;
                 Durum = "hata";
-                Mesaj = "X kısa süreliğine sınır koydu, 15 dakika sonra yeniden bakılacak";
-                bekle = 15;
+                Mesaj = "X kısa süreliğine sınır koydu, saat " + DateTime.Now.AddMilliseconds(SonrakiTur - simdi).ToString("HH:mm") + " gibi yeniden bakılacak";
+                return;
             }
-            else if (basarili > 0)
+
+            int bekle;
+            if (basarili > 0)
             {
                 Durum = "calisiyor";
                 bekle = aralikDakika;
@@ -221,7 +226,7 @@ namespace TransferRadari
                 Mesaj = "X'e ulaşılamadı, internet gelince yeniden bakılacak";
                 bekle = 1;
             }
-            SonrakiTur = Zaman.Simdi + (birTurDaha && !sinirda ? 0 : bekle * Zaman.Dakika);
+            SonrakiTur = birTurDaha ? simdi : Math.Max(simdi + bekle * Zaman.Dakika, payaGore);
             birTurDaha = false;
         }
 
@@ -263,7 +268,7 @@ namespace TransferRadari
             c.WebResourceResponseReceived += YanitGeldi;
             c.NavigationCompleted += (s, e) =>
             {
-                if (e.HttpStatusCode == 429) sonKod = 429;
+                if (e.HttpStatusCode == SinirKodu) sonKod = SinirKodu;
                 if (e.IsSuccess)
                 {
                     if (c.Source != BosSayfa) sayfaAcildi = true;
@@ -279,7 +284,20 @@ namespace TransferRadari
             {
                 c.AddWebResourceRequestedFilter("*", tur);
             }
-            c.WebResourceRequested += (s, e) => { e.Response = ortam.CreateWebResourceResponse(null, 403, "Gerekmiyor", ""); };
+#if DENEME
+            if (Sahte != null) c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+#endif
+            c.WebResourceRequested += (s, e) =>
+            {
+#if DENEME
+                if (Sahte != null)
+                {
+                    e.Response = Sahte.Cevapla(ortam, e.Request.Uri);
+                    return;
+                }
+#endif
+                e.Response = ortam.CreateWebResourceResponse(null, 403, "Gerekmiyor", "");
+            };
 
             c.ProcessFailed += (s, e) =>
             {
@@ -295,6 +313,7 @@ namespace TransferRadari
 #if DENEME
         public bool YalnizSayfadan;     // yedek yolu sınamak için veri yanıtlarını yok sayar
         public int BitenTur;
+        public SahteX Sahte;
 
         public async Task<CoreWebView2> TarayiciAsync()
         {
@@ -307,23 +326,25 @@ namespace TransferRadari
         {
             try
             {
-                if (!ZamanTuneli.IsMatch(e.Request.Uri) || e.Request.Method == "OPTIONS") return;
-#if DENEME
-                if (e.Response.Headers.Contains("x-rate-limit-remaining"))
-                {
-                    Gunluk.Yaz("sınır: " + e.Response.Headers.GetHeader("x-rate-limit-remaining") + " / " + e.Response.Headers.GetHeader("x-rate-limit-limit"));
-                }
-                if (YalnizSayfadan) return;
-#endif
+                Match sorgu = Sorgu.Match(e.Request.Uri);
+                if (!sorgu.Success || e.Request.Method == "OPTIONS") return;
+                PayiYaz(sorgu.Groups[1].Value, e.Response.Headers);
+
+                // Payı dolan istek zaman tüneli olmayabilir: X kişi bilgisini vermezse sayfa tweetleri hiç istemez.
                 XSonuc hedef = yakalanan;
                 TaskCompletionSource<bool> bekleyen = ilkYanit;
-                if (e.Response.StatusCode != 200)
+                bool tunel = ZamanTuneli.IsMatch(e.Request.Uri);
+                if (e.Response.StatusCode == SinirKodu || (tunel && e.Response.StatusCode != 200))
                 {
+                    if (sonKod != e.Response.StatusCode) Gunluk.Yaz("X yanıt kodu " + e.Response.StatusCode + " (" + sorgu.Groups[1].Value + ")");
                     sonKod = e.Response.StatusCode;
-                    Gunluk.Yaz("X yanıt kodu " + sonKod);
                     bekleyen.TrySetResult(false);
                     return;
                 }
+                if (!tunel) return;
+#if DENEME
+                if (YalnizSayfadan) return;
+#endif
 
                 string metin;
                 using (Stream akis = await e.Response.GetContentAsync())
@@ -341,6 +362,21 @@ namespace TransferRadari
             }
         }
 
+        // Dolum anı X'in saatiyle gelir; bilgisayarın saati yanlış olabileceği için ikisinin farkı da hesaba katılır.
+        void PayiYaz(string istek, CoreWebView2HttpResponseHeaders b)
+        {
+            int kalan;
+            long dolum;     // saniye
+            DateTimeOffset xSaati;
+            if (!b.Contains("x-rate-limit-remaining") || !b.Contains("x-rate-limit-reset") || !b.Contains("date")) return;
+            if (!int.TryParse(b.GetHeader("x-rate-limit-remaining"), out kalan) || !long.TryParse(b.GetHeader("x-rate-limit-reset"), out dolum)
+                || !DateTimeOffset.TryParse(b.GetHeader("date"), CultureInfo.InvariantCulture, DateTimeStyles.None, out xSaati)) return;
+            pay.Harcandi(istek, kalan, dolum * 1000 - Zaman.Ms(xSaati.UtcDateTime) + Zaman.Simdi);
+#if DENEME
+            Gunluk.Yaz("pay: " + istek + " " + kalan);
+#endif
+        }
+
         public async Task<XSonuc> OkuAsync(string adres)
         {
             await HazirlaAsync();
@@ -355,7 +391,7 @@ namespace TransferRadari
             if (pencere == null) throw new InvalidOperationException("X tarayıcısı kapandı");
             if (sonuc.Haberler.Count > 0) return sonuc;
 
-            if (sonKod == 429) throw new SinirException();
+            if (sonKod == SinirKodu) throw new SinirException();
             if (GirisSayfasi.IsMatch(c.Source)) throw new GirisGerekliException();
             sonuc.Ekle(XAyristirici.SayfaCoz(await c.ExecuteScriptAsync(SayfaBetigi)));
             if (sonuc.Haberler.Count == 0) throw new TimeoutException("sayfada tweet bulunamadı (kod " + sonKod + ")");

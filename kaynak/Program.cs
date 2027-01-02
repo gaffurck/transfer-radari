@@ -27,6 +27,7 @@ namespace TransferRadari
         public string TekKopyaAdi = "TransferRadari";
         public bool Tepside;       // --tepsi: pencere açmadan saatin yanında başla
         public bool Sessiz;         // yalnızca deneme sürümünde
+        public bool XKapali { get; set; }       // yalnızca deneme sürümünde
 
         public static Secenekler Coz(string[] args)
         {

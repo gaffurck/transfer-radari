@@ -1,5 +1,6 @@
 #if DENEME
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -10,6 +11,64 @@ using Microsoft.Web.WebView2.Core;
 
 namespace TransferRadari
 {
+    // Ağa çıkmayan sahte X. Profil sayfası, gerçeği gibi iki kişi sorgusu ve bir zaman tüneli isteği yapar;
+    // her istek türünün 15 dakikalık payı vardır. X'in saati de bu bilgisayarınkinden 7 dakika ileridedir.
+    class SahteX
+    {
+        const string Sayfa = @"<!doctype html><title>Sahte X</title><body><script>(async () => {
+            const iste = (ad) => fetch('/i/api/graphql/sahte/' + ad + '?kim=' + location.pathname.slice(1));
+            const kisi = await Promise.all([iste('UserByScreenName'), iste('UserByScreenName')]);
+            if (kisi.every((y) => y.ok)) await iste('UserOriginalsTimeline');
+            else document.body.append('Bir sorun oluştu');
+        })()</script>";
+        const long SaatFarki = 7 * Zaman.Dakika;
+
+        readonly Dictionary<string, long[]> paylar = new Dictionary<string, long[]>();      // istek türü -> dolum anı, harcanan
+        readonly int ilkHarcanan;
+        public int Reddedilen;
+        public readonly Dictionary<string, List<long>> Okunanlar = new Dictionary<string, List<long>>();
+
+        public SahteX(int ilkHarcanan)
+        {
+            this.ilkHarcanan = ilkHarcanan;
+        }
+
+        public CoreWebView2WebResourceResponse Cevapla(CoreWebView2Environment ortam, string adres)
+        {
+            var u = new Uri(adres);
+            if (u.Host != "x.com" || u.AbsolutePath == "/favicon.ico") return ortam.CreateWebResourceResponse(null, 404, "Yok", "");
+            if (!u.AbsolutePath.Contains("/graphql/"))
+            {
+                Zaman.Kayma += 2500;        // gerçek bir profilin açılması bu kadar sürüyor
+                return Yanit(ortam, 200, "text/html; charset=utf-8", Sayfa);
+            }
+
+            string istek = u.AbsolutePath.Split('/').Last(), kim = u.Query.Substring("?kim=".Length);
+            long[] p;
+            if (!paylar.TryGetValue(istek, out p)) paylar[istek] = p = new[] { Zaman.Simdi + 15 * Zaman.Dakika, ilkHarcanan };
+            if (Zaman.Simdi >= p[0]) paylar[istek] = p = new[] { Zaman.Simdi + 15 * Zaman.Dakika, 0 };
+            int pay = istek == "UserByScreenName" ? 150 : 250;
+            bool red = p[1] >= pay;
+            if (red) Reddedilen++;
+            else p[1]++;
+            string sinir = "\r\nx-rate-limit-limit: " + pay + "\r\nx-rate-limit-remaining: " + (pay - p[1]) + "\r\nx-rate-limit-reset: " + ((p[0] + SaatFarki) / 1000)
+                + "\r\nDate: " + new DateTime(1970, 1, 1).AddMilliseconds(Zaman.Simdi + SaatFarki).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            if (red) return Yanit(ortam, 429, "text/plain" + sinir, "Rate limit exceeded");
+            if (istek != "UserOriginalsTimeline") return Yanit(ortam, 200, "application/json" + sinir, "{}");
+
+            if (!Okunanlar.ContainsKey(kim)) Okunanlar[kim] = new List<long>();
+            Okunanlar[kim].Add(Zaman.Simdi);
+            return Yanit(ortam, 200, "application/json" + sinir, "{\"tweet_results\":{\"result\":{\"rest_id\":\"2138936989544611841\","
+                + "\"core\":{\"user_results\":{\"result\":{\"core\":{\"name\":\"" + kim + "\",\"screen_name\":\"" + kim + "\"}}}},"
+                + "\"details\":{\"created_at_ms\":" + Zaman.Simdi + ",\"full_text\":\"Deneme\"}}}}");
+        }
+
+        static CoreWebView2WebResourceResponse Yanit(CoreWebView2Environment ortam, int kod, string tur, string govde)
+        {
+            return ortam.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(govde)), kod, kod == 200 ? "OK" : "Too Many Requests", "Content-Type: " + tur);
+        }
+    }
+
     // Yalnızca "derle.ps1 -Deneme" ile derlenir: senaryo dosyasındaki adımları ekran dışında çalıştırır.
     static class Deneme
     {
@@ -28,6 +87,7 @@ namespace TransferRadari
         public static void Hazirla(Secenekler s, string[] args)
         {
             string veri = Deger(args, "--veri");
+            s.XKapali = Array.IndexOf(args, "--x-kapali") >= 0;
             if (veri != null)
             {
                 Directory.CreateDirectory(veri);
@@ -48,6 +108,8 @@ namespace TransferRadari
             string cikti = Deger(args, "--cikti");
             u.Bildirimler.YalnizYaz = true;
             XGirisPenceresi.EkranDisinda = true;
+            if (Deger(args, "--saat") != null) u.SaatAraligi = int.Parse(Deger(args, "--saat"));
+            if (Deger(args, "--sahte-x") != null) u.X.Sahte = new SahteX(int.Parse(Deger(args, "--sahte-x")));
             u.Pencere.SessizAc = true;
             u.Pencere.StartPosition = FormStartPosition.Manual;
             u.Pencere.Location = new Point(-9000, 0);
@@ -91,9 +153,35 @@ namespace TransferRadari
                 case "bekle":
                     await Task.Delay(int.Parse(arg));
                     break;
+                case "sar":         // sar <dakika>: programın saatini ileri alır
+                    Zaman.Kayma += long.Parse(arg) * Zaman.Dakika;
+                    break;
+                case "dustu":       // dustu <tweet no> <hesap> <metin>: X'ten yeni bir tweet gelmiş gibi
+                    string[] t3 = arg.Split(new[] { ' ' }, 3);
+                    u.Dustu(new Haber
+                    {
+                        kimlik = "x:" + t3[0], tur = "x", metin = t3[2], zaman = Zaman.Simdi, baglanti = "https://x.com/" + t3[1] + "/status/" + t3[0],
+                        muhabirler = new System.Collections.Generic.List<string> { t3[1].ToLowerInvariant() }
+                    });
+                    break;
                 case "turbekle":    // turbekle <n>: X'in n. turu bitene kadar bekler
                     while (u.X.BitenTur < int.Parse(arg)) await Task.Delay(100);
                     await Task.Delay(1500);     // arayüz ve resimler yetişsin
+                    break;
+                case "xyasa":       // xyasa <dakika>: o kadar süreyi sahte X'e karşı hızla yaşar (--sahte-x <önceden harcanmış pay>)
+                    long bitis = Zaman.Simdi + long.Parse(arg) * Zaman.Dakika;
+                    var durumlar = new List<string>();
+                    while (Zaman.Simdi < bitis)
+                    {
+                        int biten = u.X.BitenTur;
+                        while (u.X.BitenTur == biten) await Task.Delay(10);
+                        string durum = u.X.Durum + (u.X.Mesaj == null ? "" : " (" + u.X.Mesaj + ")");
+                        if (durumlar.LastOrDefault() != durum) durumlar.Add(durum);
+                        Zaman.Kayma += Math.Max(0, u.X.SonrakiTur - Zaman.Simdi);
+                    }
+                    double enUzun = u.X.Sahte.Okunanlar.Values.Max(l => l.Zip(l.Skip(1), (onceki, sonraki) => sonraki - onceki).Max()) / (double)Zaman.Dakika;
+                    yaz(string.Format(System.Globalization.CultureInfo.InvariantCulture, "xyasa> {0} muhabir, {1} tur, geri çevrilen {2}, aynı muhabire en uzun ara {3:0.0} dk, durumlar: {4}",
+                        u.X.Sahte.Okunanlar.Count, u.X.BitenTur, u.X.Sahte.Reddedilen, enUzun, string.Join(" > ", durumlar)));
                     break;
                 case "oldur":       // gömülü tarayıcının çökmesini taklit eder (yalnız bu denemenin kendi süreci)
                     uint surec = p.Goruntu.CoreWebView2.BrowserProcessId;
@@ -161,7 +249,7 @@ namespace TransferRadari
                     await Task.Delay(400);
                     break;
                 case "tema":
-                    p.Goruntu.CoreWebView2.Profile.PreferredColorScheme = arg == "acik" ? CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Dark;
+                    p.TemaAyarla(arg);
                     await Task.Delay(300);
                     break;
                 case "js":

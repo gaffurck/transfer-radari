@@ -75,6 +75,15 @@
   </header>
   <div class="ayar-govde">
     <section>
+      <h3>Görünüm</h3>
+      <div class="ayar"><span>Açık ya da koyu mod<small>Otomatik, Windows'un ayarına uyar.</small></span>
+        <div class="bolmeli" role="group" aria-label="Açık ya da koyu mod">
+          <button type="button" data-tema="acik">Açık</button>
+          <button type="button" data-tema="koyu">Koyu</button>
+          <button type="button" data-tema="">Otomatik</button>
+        </div></div>
+    </section>
+    <section>
       <h3>Bildirimler</h3>
       <label class="ayar"><span>Yeni haber düşünce bildir</span><input type="checkbox" class="salter" data-ayar="bildirim"></label>
       <label class="ayar"><span>Yalnız transfer haberlerini bildir</span><input type="checkbox" class="salter" data-ayar="yalnizTransferBildir"></label>
@@ -84,7 +93,7 @@
     <section>
       <h3>Kaynaklar</h3>
       <div class="ayar"><span id="ayar-x-durum"></span><button type="button" class="dugme" id="ayar-x-dugme"></button></div>
-      <label class="ayar"><span>Yeni tweetlere bakma sıklığı</span>
+      <label class="ayar"><span>Yeni tweetlere bakma sıklığı<small>X bu kadarına izin vermezse ara kendiliğinden uzar.</small></span>
         <select id="x-araligi">
           <option value="1">1 dakika</option><option value="2">2 dakika</option><option value="3">3 dakika</option><option value="5">5 dakika</option><option value="10">10 dakika</option><option value="15">15 dakika</option>
         </select></label>

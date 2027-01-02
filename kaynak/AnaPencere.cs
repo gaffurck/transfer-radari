@@ -24,6 +24,7 @@ namespace TransferRadari
         static extern bool ShowWindow(IntPtr pencere, int komut);
 
         readonly string arayuzKlasoru;
+        string tema;
         WebView2 goruntu;
         bool hazir;
 
@@ -39,15 +40,15 @@ namespace TransferRadari
         protected override bool ShowWithoutActivation { get { return SessizAc; } }
 #endif
 
-        public AnaPencere(string arayuzKlasoru, Icon simge, PencereYeri yer)
+        public AnaPencere(string arayuzKlasoru, Icon simge, PencereYeri yer, string tema)
         {
             this.arayuzKlasoru = arayuzKlasoru;
             AutoScaleMode = AutoScaleMode.Dpi;
             Text = "Transfer Radarı";
             Icon = simge;
             MinimumSize = new Size(400, 520);
-            BackColor = KoyuTema() ? Color.FromArgb(15, 21, 18) : Color.FromArgb(245, 247, 243);
             GoruntuKur();
+            TemaAyarla(tema);
             Yerlestir(yer);
         }
 
@@ -59,7 +60,19 @@ namespace TransferRadari
             Controls.Add(goruntu);
         }
 
-        static bool KoyuTema()
+        // "acik", "koyu" ya da boş: Windows'un ayarı neyse o. Renkler stil.css'te, prefers-color-scheme'e bağlı.
+        public void TemaAyarla(string yeni)
+        {
+            tema = yeni;
+            bool koyu = tema == "koyu" || (tema != "acik" && WindowsKoyu());
+            BackColor = koyu ? Color.FromArgb(15, 21, 18) : Color.FromArgb(245, 247, 243);     // sayfa çizilene kadar görünen renk
+            goruntu.DefaultBackgroundColor = BackColor;
+            if (goruntu.CoreWebView2 == null) return;
+            goruntu.CoreWebView2.Profile.PreferredColorScheme = tema == "koyu" ? CoreWebView2PreferredColorScheme.Dark
+                : tema == "acik" ? CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Auto;
+        }
+
+        static bool WindowsKoyu()
         {
             object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1);
             return v is int && (int)v == 0;
@@ -134,6 +147,7 @@ namespace TransferRadari
                     if (TarayiciKapandi != null) TarayiciKapandi();
                 }));
             };
+            TemaAyarla(tema);
             c.Settings.AreDevToolsEnabled = false;
             c.Settings.AreDefaultContextMenusEnabled = false;
             c.Settings.IsStatusBarEnabled = false;
