@@ -15,6 +15,7 @@ Windows 10 ya da 11'in 64 bit sürümü gerekir. Windows 11'de gereken her şey 
 ## Kullanım
 
 - Muhabirleri programın içinden ekleyip çıkarabilirsin.
+- Açık ya da koyu modu Ayarlar'daki **Görünüm** bölümünden seçebilirsin. **Otomatik**, Windows'un ayarına uyar.
 - Pencereyi kapatınca program saatin yanında çalışmaya devam eder. Tamamen kapatmak için simgesine sağ tıklayıp **Çıkış**'ı seç.
 - Ayarların ve gelen haberler programın yanındaki `veri` klasöründe durur. Programı başkasına verirken bu klasörü verme.
 
