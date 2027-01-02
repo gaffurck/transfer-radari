@@ -89,6 +89,7 @@ namespace TransferRadari
             Kulup("fb", @"fenerbahce|(?<![a-z0-9])fb(?![a-z0-9])|sari.lacivert|kanarya"),
             Kulup("gs", @"galatasaray|(?<![a-z0-9])gs(?![a-z0-9])|(?<!goztepe[\s\S]*)sari.kirmizi(?![\s\S]*goztepe)|cimbom"),      // Göztepe de sarı-kırmızılı
             Kulup("ts", @"trabzonspor|(?<![a-z0-9])ts(?![a-z0-9])|bordo.mavi"),
+            // Anadolu kulüpleri
             Kulup("alanyaspor", @"alanyaspor"),
             Kulup("amed", @"(?<![a-z0-9])amed(?:spor|sk|(?![a-z0-9]))|diyarbakir temsilcisi"),
             Kulup("basaksehir", @"basaksehir"),

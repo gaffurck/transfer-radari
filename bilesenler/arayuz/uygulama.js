@@ -7,6 +7,7 @@ const $ = (secici) => document.querySelector(secici);
 // Anahtarlar Yazi.cs'teki Siniflandirici.Kulupler ile aynı. Kulüp adları özel isim, çevrilmez.
 const KULUPLER = {
   bjk: 'Beşiktaş', fb: 'Fenerbahçe', gs: 'Galatasaray', ts: 'Trabzonspor',
+  // Anadolu kulüpleri
   alanyaspor: 'Alanyaspor', basaksehir: 'Başakşehir', corum: 'Çorum FK', amed: 'Diyarbakır Temsilcisi',
   erzurumspor: 'Erzurumspor', eyupspor: 'Eyüpspor', gaziantep: 'Gaziantep FK', genclerbirligi: 'Gençlerbirliği',
   goztepe: 'Göztepe', kasimpasa: 'Kasımpaşa', kocaelispor: 'Kocaelispor', konyaspor: 'Konyaspor',

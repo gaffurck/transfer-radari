@@ -2,6 +2,11 @@
 
 Seçtiğin spor muhabirlerinin X'te (eski adıyla Twitter) paylaştığı transfer haberlerini bilgisayarına getiren Windows uygulaması. Yeni haber çıkınca bildirim gösterir. X hesabı gerekmez.
 
+## Yenilikler
+
+- **Anadolu kulüpleri eklendi.** Dört büyüklerin yanına 14 kulüp geldi: Alanyaspor, Başakşehir, Çorum FK, Diyarbakır Temsilcisi, Erzurumspor, Eyüpspor, Gaziantep FK, Gençlerbirliği, Göztepe, Kasımpaşa, Kocaelispor, Konyaspor, Rizespor ve Samsunspor. Haberlerin üstündeki kulüp düğmelerini yana kaydırınca görünürler. Bu kulüpleri yazan muhabirler de hazır listede.
+- **Açık/koyu mod eklendi.** Ayarlar'daki **Görünüm** bölümünden seçilir.
+
 ## Kurulum
 
 1. Bu sayfadaki yeşil **Code** düğmesine, sonra **Download ZIP**'e bas.
